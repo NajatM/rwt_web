@@ -35,7 +35,8 @@ describe("RWT Web API", () => {
       .send({
         title: "",
         url: "",
-        tag: ""
+        note: "",
+        tags: []
       });
 
     expect(response.status).toBe(400);
@@ -48,7 +49,8 @@ describe("RWT Web API", () => {
       .send({
         title: "Invalid link",
         url: "not-a-valid-url",
-        tag: "Testing"
+        note: "Testing invalid URL",
+        tags: ["Testing"]
       });
 
     expect(response.status).toBe(400);
@@ -61,7 +63,8 @@ describe("RWT Web API", () => {
       .send({
         title: "Test",
         url: "https://example.com",
-        tag: "Testing"
+        note: "Testing",
+        tags: ["Testing"]
       });
 
     expect(response.status).toBe(400);
@@ -82,10 +85,16 @@ describe("RWT Web API", () => {
       .send({
         title: "CRUD Test",
         url: "https://example.com",
-        tag: "Testing"
+        note: "My first test note",
+        tags: ["Testing", "Development"]
       });
 
     expect(created.status).toBe(201);
+    expect(created.body.note).toBe("My first test note");
+    expect(created.body.tags).toEqual([
+      "Testing",
+      "Development"
+    ]);
 
     const id = created.body.id;
 
@@ -96,6 +105,11 @@ describe("RWT Web API", () => {
 
     expect(fetched.status).toBe(200);
     expect(fetched.body.title).toBe("CRUD Test");
+    expect(fetched.body.note).toBe("My first test note");
+    expect(fetched.body.tags).toEqual([
+      "Testing",
+      "Development"
+    ]);
 
     // 3. Update the bookmark
     const updated = await request(app)
@@ -103,11 +117,17 @@ describe("RWT Web API", () => {
       .send({
         title: "Updated CRUD Test",
         url: "https://example.com",
-        tag: "Updated"
+        note: "Updated test note",
+        tags: ["Updated", "Learning"]
       });
 
     expect(updated.status).toBe(200);
     expect(updated.body.title).toBe("Updated CRUD Test");
+    expect(updated.body.note).toBe("Updated test note");
+    expect(updated.body.tags).toEqual([
+      "Updated",
+      "Learning"
+    ]);
 
     // 4. Delete the bookmark
     const deleted = await request(app).delete(
@@ -123,5 +143,4 @@ describe("RWT Web API", () => {
 
     expect(missing.status).toBe(404);
   });
-
 });

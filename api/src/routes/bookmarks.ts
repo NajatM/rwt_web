@@ -9,21 +9,31 @@ interface Bookmark {
   id: number;
   title: string;
   url: string;
-  tag: string;
+  note: string;
+  tags: string[];
   created_at?: Date;
 }
 
 // Validate bookmark input
-function validateBookmark(title: unknown, url: unknown, tag: unknown) {
+function validateBookmark(
+  title: unknown,
+  url: unknown,
+  note: unknown,
+  tags: unknown
+) {
   if (
     typeof title !== "string" ||
     title.trim() === "" ||
     typeof url !== "string" ||
     url.trim() === "" ||
-    typeof tag !== "string" ||
-    tag.trim() === ""
+    typeof note !== "string" ||
+    !Array.isArray(tags) ||
+    tags.length === 0 ||
+    !tags.every(
+      (tag) => typeof tag === "string" && tag.trim() !== ""
+    )
   ) {
-    return "Title, URL, and tag must be valid non-empty text";
+    return "Title, URL, note, and at least one valid tag are required";
   }
 
   try {
@@ -92,9 +102,14 @@ router.get("/:id", async (req, res) => {
 
 // Create a bookmark
 router.post("/", async (req, res) => {
-  const { title, url, tag } = req.body;
+  const { title, url, note, tags } = req.body;
 
-  const validationError = validateBookmark(title, url, tag);
+  const validationError = validateBookmark(
+    title,
+    url,
+    note,
+    tags
+  );
 
   if (validationError) {
     return res.status(400).json({
@@ -104,10 +119,15 @@ router.post("/", async (req, res) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO bookmarks (title, url, tag)
-       VALUES ($1, $2, $3)
+      `INSERT INTO bookmarks (title, url, note, tags)
+       VALUES ($1, $2, $3, $4)
        RETURNING *`,
-      [title.trim(), url.trim(), tag.trim()]
+      [
+        title.trim(),
+        url.trim(),
+        note.trim(),
+        tags.map((tag: string) => tag.trim())
+      ]
     );
 
     return res.status(201).json(result.rows[0]);
@@ -129,9 +149,14 @@ router.put("/:id", async (req, res) => {
     });
   }
 
-  const { title, url, tag } = req.body;
+  const { title, url, note, tags } = req.body;
 
-  const validationError = validateBookmark(title, url, tag);
+  const validationError = validateBookmark(
+    title,
+    url,
+    note,
+    tags
+  );
 
   if (validationError) {
     return res.status(400).json({
@@ -142,10 +167,16 @@ router.put("/:id", async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE bookmarks
-       SET title = $1, url = $2, tag = $3
-       WHERE id = $4
+       SET title = $1, url = $2, note = $3, tags = $4
+       WHERE id = $5
        RETURNING *`,
-      [title.trim(), url.trim(), tag.trim(), id]
+      [
+        title.trim(),
+        url.trim(),
+        note.trim(),
+        tags.map((tag: string) => tag.trim()),
+        id
+      ]
     );
 
     if (result.rows.length === 0) {
